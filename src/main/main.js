@@ -11,6 +11,7 @@ const crypto = require('node:crypto');
 const { autoUpdater } = require('electron-updater');
 const { Store } = require('./store');
 const { namaFileCadangan } = require('./backup-name');
+const { ringkasCatatan } = require('./release-notes');
 const logika = require('./api');
 const { tulisRekapExcel } = require('./excel');
 const { templateMurid, templateTP, templateSemester, templateGuruMapel, bacaExcel } = require('./template');
@@ -146,10 +147,8 @@ autoUpdater.on('update-not-available', (info) => kirimStatusPembaruan({ status: 
 autoUpdater.on('download-progress', (p) => kirimStatusPembaruan({ status: 'downloading', persen: Math.max(0, Math.min(100, Math.round(p.percent || 0))), pesan: 'Mengunduh pembaruan…' }));
 autoUpdater.on('update-downloaded', (info) => { unduhanPembaruanSiap = true; kirimStatusPembaruan({ status: 'downloaded', versi: info.version || '', persen: 100, pesan: 'Pembaruan selesai diunduh. Siap dipasang setelah persetujuan Anda.' }); });
 autoUpdater.on('error', (e) => kirimStatusPembaruan({ status: 'error', pesan: 'Pembaruan gagal: ' + (e && e.message ? e.message : 'Kesalahan tidak diketahui') }));
-function ringkasCatatan(notes) {
-  if (Array.isArray(notes)) return notes.map(x => typeof x === 'string' ? x : (x && x.note) || '').filter(Boolean).join('\n').slice(0, 4000);
-  return typeof notes === 'string' ? notes.slice(0, 4000) : '';
-}
+
+
 function kirimStatusPembaruan(next) {
   statusPembaruan = { ...statusPembaruan, ...next };
   if (win && !win.isDestroyed()) win.webContents.send('pembaruan-status', statusPembaruan);
