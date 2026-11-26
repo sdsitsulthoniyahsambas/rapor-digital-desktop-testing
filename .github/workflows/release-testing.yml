@@ -30,7 +30,52 @@ jobs:
       - name: Run preflight
         run: npm run preflight
 
-      - name: Build and publish GitHub Release
-        run: npm run release:win
+      - name: Build installer and update metadata
+        run: npm run dist:win -- --publish never
+
+      - name: Verify update files
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem "release-testing" -File
+          $installer = $files | Where-Object { $_.Name -like "*.exe" -and $_.Name -notlike "*uninstaller*" }
+          $metadata = $files | Where-Object { $_.Name -eq "latest.yml" }
+          if (-not $installer) { throw "Installer .exe tidak ditemukan di release-testing." }
+          if (-not $metadata) { throw "latest.yml tidak ditemukan. Periksa konfigurasi publish pada electron-builder.yml." }
+          Write-Host "Installer: $($installer.Name)"
+          Write-Host "Metadata: $($metadata.Name)"
+          $files | Where-Object { $_.Name -like "*.blockmap" } | ForEach-Object { Write-Host "Blockmap: $($_.Name)" }
+
+      - name: Upload build files as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapor-digital-testing-windows
+          path: |
+            release-testing/*.exe
+            release-testing/*.blockmap
+            release-testing/latest.yml
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Create or update GitHub Release assets
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          $package = Get-Content "package.json" -Raw | ConvertFrom-Json
+          $tag = "v$($package.version)"
+          Write-Host "Target release: $tag"
+
+          gh release view $tag --repo $env:REPOSITORY *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --repo $env:REPOSITORY --title $tag --notes "Rilis pengujian Rapor Digital versi $($package.version)." --verify-tag
+            if ($LASTEXITCODE -ne 0) { throw "Gagal membuat GitHub Release $tag." }
+          }
+
+          $assets = Get-ChildItem "release-testing" -File | Where-Object {
+            $_.Name -like "*.exe" -or $_.Name -like "*.blockmap" -or $_.Name -eq "latest.yml"
+          }
+          foreach ($asset in $assets) {
+            gh release upload $tag $asset.FullName --repo $env:REPOSITORY --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Gagal mengunggah aset $($asset.Name)." }
+          }
