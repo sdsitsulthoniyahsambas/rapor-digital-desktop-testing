@@ -1,0 +1,42 @@
+appId: id.hysedu.rapordigital.testing
+productName: Rapor Digital Testing
+executableName: Rapor Digital Testing
+
+directories:
+  buildResources: build
+  output: release-testing
+
+files:
+  - dist/**/*
+  - src/main/**/*
+  - package.json
+  - '!node_modules/.cache/**'
+
+extraMetadata:
+  main: src/main/main.js
+
+asar: true
+compression: normal
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+  artifactName: ${productName}-${version}-Testing-Setup.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
+
+publish:
+  provider: github
+  owner: sdsitsulthoniyahsambas
+  repo: rapor-digital-desktop-testing
+  releaseType: release
